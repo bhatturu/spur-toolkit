@@ -1,0 +1,16 @@
+---
+# Native config preserved without spur_auth_enabled: keep the existing unit, load the new binary.
+- name: Restart the preserved spurauthd and wait for the mint socket
+  ansible.builtin.shell: |
+    set -e
+    systemctl daemon-reload
+    systemctl restart spurauthd
+    for i in $(seq 1 30); do
+      [ -S {{ ('/run/spur/' ~ spur_auth_mint_cluster ~ '/auth.sock') | quote }} ] && exit 0
+      sleep 1
+    done
+    echo "spurauthd did not create /run/spur/{{ spur_auth_mint_cluster }}/auth.sock within 30s"
+    exit 1
+  args:
+    executable: /bin/bash
+  changed_when: true
